@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.0
+
+### Eklendi
+- Vakit başına ses seviyesi: `number.ezan_ogle_ses`, `number.ezan_ikindi_ses`, `number.ezan_aksam_ses`,
+  `number.ezan_yatsi_ses` (`number.ezan_sabah_ses` zaten vardı). Ayarlanmamış vakit genel sesi (`number.ezan_ses`) kullanır;
+  entity her zaman o vaktin etkin sesini gösterir.
+
 ## 2.2.0
 
 ### Eklendi

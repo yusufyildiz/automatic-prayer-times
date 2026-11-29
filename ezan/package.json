@@ -1,6 +1,6 @@
 {
   "name": "ezan-addon",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Home Assistant add-on: plays the adhan at Diyanet prayer times and exposes them as MQTT entities",
   "main": "src/index.js",
   "type": "module",

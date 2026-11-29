@@ -2,6 +2,9 @@ import mqtt from 'mqtt';
 import { ha as defaultHa } from './ha-client.js';
 import { EVENTS, LABELS, SLUGS } from './options.js';
 
+/** Ses seviyesi number entity'leri: genel + vakit başına (imsak sabahla aynı) */
+export const VOLUME_SLUGS = ['ses', 'sabah_ses', 'ogle_ses', 'ikindi_ses', 'aksam_ses', 'yatsi_ses'];
+
 const BASE = 'ezan';
 const DISCOVERY_PREFIX = 'homeassistant';
 const DEVICE_ID = 'ezan_addon';
@@ -123,7 +126,10 @@ export function buildDiscovery(version) {
     };
   };
   number('ses', 'Ses seviyesi', 'mdi:volume-high');
-  number('sabah_ses', 'Sabah ses seviyesi', 'mdi:volume-medium');
+  for (const slug of VOLUME_SLUGS.slice(1)) {
+    const label = { sabah_ses: 'Sabah', ogle_ses: 'Öğle', ikindi_ses: 'İkindi', aksam_ses: 'Akşam', yatsi_ses: 'Yatsı' }[slug];
+    number(slug, `${label} ses seviyesi`, 'mdi:volume-medium');
+  }
 
   button('test', 'Hoparlör testi', 'mdi:speaker-play');
   button('durdur', 'Durdur', 'mdi:stop');
@@ -147,7 +153,7 @@ export function buildDiscovery(version) {
  * Callbacks:
  *   onMute(event|null, bool) - event null = global "Ezan sustur"
  *   onButton('test'|'durdur')
- *   onVolume('ses'|'sabah_ses', 0..1)
+ *   onVolume(VOLUME_SLUGS[n], 0..1)
  *   onHomeAssistantOnline()  - HA restarted; caller republishes states
  */
 export class MqttBridge {
@@ -253,7 +259,7 @@ export class MqttBridge {
     }
     if (kind === 'number') {
       const pct = Number(payload);
-      if ((slug === 'ses' || slug === 'sabah_ses') && Number.isFinite(pct)) {
+      if (VOLUME_SLUGS.includes(slug) && Number.isFinite(pct)) {
         this.onVolume?.(slug, Math.min(1, Math.max(0, pct / 100)));
       }
       return;

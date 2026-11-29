@@ -12,7 +12,8 @@ test('discovery pins the requested entity IDs', () => {
     'sensor.ezan_imsak', 'sensor.ezan_gunes', 'sensor.ezan_ogle', 'sensor.ezan_ikindi',
     'sensor.ezan_aksam', 'sensor.ezan_yatsi', 'sensor.ezan_sonraki_vakit', 'sensor.ezan_sabah',
     'switch.ezan_sustur', 'switch.ezan_sustur_sabah', 'switch.ezan_sustur_imsak', 'button.ezan_test',
-    'number.ezan_ses', 'number.ezan_sabah_ses',
+    'number.ezan_ses', 'number.ezan_sabah_ses', 'number.ezan_ogle_ses', 'number.ezan_ikindi_ses',
+    'number.ezan_aksam_ses', 'number.ezan_yatsi_ses',
   ]) {
     assert.ok(ids.includes(id), id);
   }
@@ -65,10 +66,12 @@ test('bridge publishes discovery/availability/state and handles commands', async
   probe.publish('ezan/number/ses/set', '40');
   probe.publish('ezan/number/sabah_ses/set', '150');
   probe.publish('ezan/number/ses/set', 'abc');
-  await waitFor(() => events.length >= 5);
+  probe.publish('ezan/number/aksam_ses/set', '25');
+  probe.publish('ezan/number/bogus_ses/set', '25');
+  await waitFor(() => events.length >= 6);
   assert.deepEqual(events, [
     ['mute', 'fajr', true], ['mute', null, false], ['button', 'test'],
-    ['volume', 'ses', 0.4], ['volume', 'sabah_ses', 1],
+    ['volume', 'ses', 0.4], ['volume', 'sabah_ses', 1], ['volume', 'aksam_ses', 0.25],
   ]);
 
   await bridge.stop();
