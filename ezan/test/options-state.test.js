@@ -54,3 +54,28 @@ test('state persists mute switches and played events across restarts', () => {
   b.markPlayed('2026-11-26', 'fajr'); // new day resets the list
   assert.equal(b.wasPlayed('2026-11-25', 'dhuhr'), false);
 });
+
+test('per-prayer (makam) files map to events, empty means fallback', () => {
+  const { config } = normalizeOptions({
+    media_player_entity: 'media_player.nest_hub',
+    ogle_audio_file: 'ussak.mp3',
+    aksam_audio_file: 'segah.mp3',
+    ikindi_audio_file: '',
+  });
+  assert.deepEqual(config.prayerAudioFiles, { dhuhr: 'ussak.mp3', asr: null, maghrib: 'segah.mp3', isha: null });
+});
+
+test('ramadan options: off by default, minutes clamped, missing files reported', () => {
+  assert.equal(normalizeOptions({}).config.ramadan.enabled, false);
+
+  const { config, problems } = normalizeOptions({
+    media_player_entity: 'media_player.nest_hub',
+    ramadan: true,
+    iftar_alert_minutes: 500,
+    sahur_alert_minutes: 0,
+  });
+  assert.equal(config.ramadan.iftarMinutes, 60);
+  assert.equal(config.ramadan.sahurMinutes, 1);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /Ramazan/);
+});

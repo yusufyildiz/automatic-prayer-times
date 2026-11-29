@@ -26,12 +26,31 @@ Vakitleri MQTT ile sensör olarak açar.
 | `imsak`, `sabah`, `ogle`, `ikindi`, `aksam`, `yatsi` | Vakit bazında ezan açık/kapalı. İmsak varsayılan olarak kapalı. |
 | `fajr_offset` | Sabah ezanı güneş doğuşundan kaç dk önce okunur (varsayılan 40). `0` = imsak saatinde. |
 | `fajr_audio_file`, `fajr_volume` | İmsak ve sabah için ayrı dosya ve ses seviyesi (isteğe bağlı) |
+| `ogle_audio_file`, `ikindi_audio_file`, `aksam_audio_file`, `yatsi_audio_file` | Vakit başına ayrı dosya (makam). Boşsa `audio_file` kullanılır. |
 | `friday_audio_file`, `friday_volume` | Cuma öğle ezanı için (isteğe bağlı) |
 | `dua_audio_file`, `dua_volume` | Her ezandan sonra çalınacak dua (isteğe bağlı) |
+| `ramadan` | Ramazan modu: iftar ve sahur uyarıları (varsayılan kapalı) |
+| `iftar_alert_audio_file`, `iftar_alert_minutes` | Akşam ezanından X dk önce çalınacak iftar uyarısı (varsayılan 15 dk) |
+| `sahur_alert_audio_file`, `sahur_alert_minutes` | İmsaktan X dk önce çalınacak sahur uyarısı (varsayılan 30 dk) |
+| `ramadan_alert_volume` | Uyarıların ses seviyesi. Boşsa genel ses seviyesi. |
 
 `media_player` modunda dosya `media-source://media_source/local/ezan/...` olarak gönderilir; adresi Home Assistant kendisi çözer.
 Hoparlörün, Home Assistant'ın **yerel ağ URL'sine** erişebilmesi gerekir (Ayarlar → Sistem → Ağ).
 Ezan bitince hoparlörün önceki ses seviyesi geri yüklenir.
+
+## Makamlar
+
+Türkiye'de genelde her vakit farklı makamda okunur: sabah **saba**, öğle **uşşak**, ikindi **rast**,
+akşam **segah**, yatsı **hicaz**. Her vakit için dosyayı `/media/ezan/` klasörüne koyup ilgili ayara yazın
+(sabah için `fajr_audio_file`). Cuma öğlesinde `friday_audio_file` doluysa o, değilse `ogle_audio_file` çalar.
+
+## Ramazan modu
+
+`ramadan` açıkken her gün iki uyarı zamanlanır:
+- **Sahur:** Diyanet imsak vaktinden `sahur_alert_minutes` dk önce (sahur imsakta biter, bu yüzden sabah ezanına değil imsaka göre).
+- **İftar:** akşam vaktinden `iftar_alert_minutes` dk önce.
+
+Dosyası girilmeyen uyarı çalınmaz. "Ezan sustur" açıksa uyarılar da çalmaz; o an ezan çalıyorsa uyarı atlanır.
 
 ## Entity'ler
 

@@ -47,6 +47,18 @@ const DEFAULTS = {
   aksam: true,
   yatsi: true,
   fajr_offset: 40,
+  ramadan: false,
+  iftar_alert_minutes: 15,
+  sahur_alert_minutes: 30,
+};
+
+/** Events with their own optional "<slug>_audio_file" option (fajr has fajr_audio_file) */
+const PER_PRAYER_FILES = ['dhuhr', 'asr', 'maghrib', 'isha'];
+
+const clampMinutes = (v, fallback) => {
+  const n = Math.round(Number(v));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(60, Math.max(1, n));
 };
 
 const clamp01 = (v, fallback) => {
@@ -82,6 +94,19 @@ export function normalizeOptions(raw = {}) {
     audioFile: String(o.audio_file),
     fajrAudioFile: present(o.fajr_audio_file) ? String(o.fajr_audio_file) : String(o.audio_file),
     fajrVolume: present(o.fajr_volume) ? clamp01(o.fajr_volume, volume) : volume,
+    // Per-prayer files (makam): null = use audio_file
+    prayerAudioFiles: Object.fromEntries(PER_PRAYER_FILES.map((e) => {
+      const v = o[`${SLUGS[e]}_audio_file`];
+      return [e, present(v) ? String(v) : null];
+    })),
+    ramadan: {
+      enabled: o.ramadan === true,
+      iftarAudioFile: present(o.iftar_alert_audio_file) ? String(o.iftar_alert_audio_file) : null,
+      iftarMinutes: clampMinutes(o.iftar_alert_minutes, DEFAULTS.iftar_alert_minutes),
+      sahurAudioFile: present(o.sahur_alert_audio_file) ? String(o.sahur_alert_audio_file) : null,
+      sahurMinutes: clampMinutes(o.sahur_alert_minutes, DEFAULTS.sahur_alert_minutes),
+      volume: present(o.ramadan_alert_volume) ? clamp01(o.ramadan_alert_volume, volume) : volume,
+    },
     friday: {
       audioFile: present(o.friday_audio_file) ? String(o.friday_audio_file) : null,
       volume: present(o.friday_volume) ? clamp01(o.friday_volume, volume) : null,
@@ -104,6 +129,9 @@ export function normalizeOptions(raw = {}) {
   }
   if (config.prayers.length === 0) {
     problems.push('Hiçbir vakit için ezan açık değil.');
+  }
+  if (config.ramadan.enabled && !config.ramadan.iftarAudioFile && !config.ramadan.sahurAudioFile) {
+    problems.push('Ramazan modu açık ama iftar/sahur uyarı dosyası girilmemiş, uyarı çalınmayacak.');
   }
 
   return { config, problems };

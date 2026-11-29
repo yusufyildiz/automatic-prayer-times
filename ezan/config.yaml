@@ -1,5 +1,5 @@
 name: Ezan Vakitleri
-version: "2.0.0"
+version: "2.1.0"
 slug: ezan
 description: >-
   Diyanet namaz vakitlerinde ezanı bir media_player'a veya Pi'nin ses
@@ -33,6 +33,9 @@ options:
   aksam: true
   yatsi: true
   fajr_offset: 40
+  ramadan: false
+  iftar_alert_minutes: 15
+  sahur_alert_minutes: 30
 schema:
   location_id: int(1,)
   timezone: str
@@ -49,7 +52,17 @@ schema:
   fajr_offset: int(0,120)
   fajr_audio_file: str?
   fajr_volume: float(0,1)?
+  ogle_audio_file: str?
+  ikindi_audio_file: str?
+  aksam_audio_file: str?
+  yatsi_audio_file: str?
   friday_audio_file: str?
   friday_volume: float(0,1)?
   dua_audio_file: str?
   dua_volume: float(0,1)?
+  ramadan: bool
+  iftar_alert_audio_file: str?
+  iftar_alert_minutes: int(1,60)
+  sahur_alert_audio_file: str?
+  sahur_alert_minutes: int(1,60)
+  ramadan_alert_volume: float(0,1)?

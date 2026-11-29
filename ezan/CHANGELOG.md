@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0
+
+### Eklendi
+- Vakit başına ses dosyası (makam): `ogle_audio_file`, `ikindi_audio_file`, `aksam_audio_file`, `yatsi_audio_file`.
+  Eski sürümdeki `audioFiles` ayarının karşılığı. Cuma öğlesinde `friday_audio_file` önceliklidir.
+- Ramazan modu geri geldi: `ramadan`, iftar ve sahur uyarıları (dosya, kaç dk önce, ses seviyesi).
+  Eski sürümden farkı: sahur uyarısı sabah ezanına değil **imsaka** göre zamanlanır.
+
 ## 2.0.0
 
 İlk Home Assistant add-on sürümü (önceki sürüm: Raspberry Pi üzerinde systemd servisi).

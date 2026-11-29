@@ -7,7 +7,7 @@ import dayjs from 'dayjs';
 import dayjsTimezone from 'dayjs/plugin/timezone.js';
 import dayjsUtc from 'dayjs/plugin/utc.js';
 import { PrayerTimesParser } from './csv-parser.js';
-import { PrayerScheduler, computeEventTimes, atTime, formatDuration } from './scheduler.js';
+import { PrayerScheduler, computeEventTimes, computeRamadanAlerts, atTime, formatDuration } from './scheduler.js';
 import { DiyanetFetcher } from './diyanet-fetcher.js';
 import { loadOptions, LABELS, SLUGS, EVENTS, VAKITS } from './options.js';
 import { StateStore } from './state.js';
@@ -90,6 +90,7 @@ class EzanApp {
     this.mqtt = null;
     this.healthServer = null;
     this.cronJobs = [];
+    this.ramadanTimers = [];
     this.fetchRetryTimer = null;
     this.currentlyPlaying = null;
     this.stopRequested = false;
@@ -121,6 +122,13 @@ class EzanApp {
     console.log(`   Ezanlar     : ${config.prayers.map((p) => LABELS[p]).join(', ') || '—'}`);
     console.log(`   Ses         : %${Math.round(config.volume * 100)} ${config.audioFile}`);
     console.log(`   Sabah       : %${Math.round(config.fajrVolume * 100)} ${config.fajrAudioFile}, güneş - ${config.fajrOffset} dk`);
+    for (const [e, f] of Object.entries(config.prayerAudioFiles)) {
+      if (f) console.log(`   ${LABELS[e].padEnd(12)}: ${f}`);
+    }
+    if (config.ramadan.enabled) {
+      const r = config.ramadan;
+      console.log(`   Ramazan     : AÇIK — sahur imsak - ${r.sahurMinutes} dk (${r.sahurAudioFile || '—'}), iftar akşam - ${r.iftarMinutes} dk (${r.iftarAudioFile || '—'})`);
+    }
     for (const p of problems) console.error(`❌ Ayar: ${p}`);
 
     this.ensureMediaDir();
@@ -198,6 +206,11 @@ class EzanApp {
     const files = new Set([this.config.audioFile, this.config.fajrAudioFile]);
     if (this.config.friday.audioFile) files.add(this.config.friday.audioFile);
     if (this.config.duaAudioFile) files.add(this.config.duaAudioFile);
+    for (const f of Object.values(this.config.prayerAudioFiles)) if (f) files.add(f);
+    if (this.config.ramadan.enabled) {
+      if (this.config.ramadan.iftarAudioFile) files.add(this.config.ramadan.iftarAudioFile);
+      if (this.config.ramadan.sahurAudioFile) files.add(this.config.ramadan.sahurAudioFile);
+    }
     const missing = [...files].filter((f) => !existsSync(join(MEDIA_DIR, f)));
     if (missing.length) {
       console.warn(`⚠️  Ses dosyası bulunamadı: ${missing.map((f) => `${MEDIA_DIR}/${f}`).join(', ')}`);
@@ -272,8 +285,50 @@ class EzanApp {
   scheduleToday() {
     const times = this.parser.getTodaysPrayerTimes();
     this.scheduler.scheduleTodaysPrayers(times);
+    this.scheduleRamadanAlerts(times);
     this.publishTimes(times);
     this.publishNext(true);
+  }
+
+  clearRamadanTimers() {
+    this.ramadanTimers.forEach((t) => clearTimeout(t));
+    this.ramadanTimers = [];
+  }
+
+  /** Iftar / sahur alerts for today (Ramazan modu). Rebuilt with the daily schedule. */
+  scheduleRamadanAlerts(times, now = this.now()) {
+    this.clearRamadanTimers();
+    const alerts = computeRamadanAlerts(computeEventTimes(times, this.config.fajrOffset), this.config.ramadan);
+    const date = now.format('YYYY-MM-DD');
+    for (const a of alerts) {
+      const label = a.key === 'iftar' ? 'İftar uyarısı' : 'Sahur uyarısı';
+      const at = atTime(date, a.time, this.tz);
+      const ms = at.diff(now);
+      if (ms <= 0) {
+        console.log(`   🌙 ${label} ${a.time} — geçti`);
+        continue;
+      }
+      this.ramadanTimers.push(setTimeout(() => this.playRamadanAlert(a, label, date), ms));
+      console.log(`   🌙 ${label} ${a.time} (${a.key === 'iftar' ? 'akşam' : 'imsak'} ${a.ref} - ${a.minutes} dk) — zamanlandı (${formatDuration(ms / 60000)} sonra)`);
+    }
+  }
+
+  async playRamadanAlert(alert, label, date) {
+    if (date !== this.today()) return;
+    if (this.state.muted) {
+      console.log(`🔇 ${label} atlandı: "Ezan sustur" açık`);
+      return;
+    }
+    if (this.currentlyPlaying) {
+      console.warn(`⚠️  ${label} atlandı: ${LABELS[this.currentlyPlaying] || this.currentlyPlaying} çalıyor`);
+      return;
+    }
+    const volume = this.config.ramadan.volume;
+    console.log(`🌙 ${label} çalıyor → ${this.output.describe}, ses %${Math.round(volume * 100)}, ${alert.file}`);
+    const result = await this.playWithRetry(alert.key, alert.file, volume);
+    this.currentlyPlaying = null;
+    if (result.ok) console.log(`✅ ${label} tamamlandı`);
+    else if (!result.stopped) console.error(`❌ ${label} çalınamadı: ${result.error}`);
   }
 
   // ---------- Playback ----------
@@ -283,10 +338,11 @@ class EzanApp {
     if (event === 'fajr' || event === 'imsak') {
       return { file: c.fajrAudioFile, volume: c.fajrVolume };
     }
+    const own = c.prayerAudioFiles[event] || null;
     if (event === 'dhuhr' && this.now().day() === 5) {
-      return { file: c.friday.audioFile || c.audioFile, volume: c.friday.volume ?? c.volume, friday: true };
+      return { file: c.friday.audioFile || own || c.audioFile, volume: c.friday.volume ?? c.volume, friday: true };
     }
-    return { file: c.audioFile, volume: c.volume };
+    return { file: own || c.audioFile, volume: c.volume };
   }
 
   async onPrayerTime(prayer, time, date) {
@@ -555,6 +611,7 @@ class EzanApp {
     console.log('👋 Durduruluyor...');
     this.scheduler?.stop();
     this.cronJobs.forEach((j) => j.stop());
+    this.clearRamadanTimers();
     if (this.fetchRetryTimer) clearTimeout(this.fetchRetryTimer);
     if (this.currentlyPlaying) await this.output.stop().catch(() => {});
     await this.mqtt?.stop();
