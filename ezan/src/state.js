@@ -6,6 +6,7 @@ const EMPTY = () => ({
   played: { date: null, events: [] }, // events already started today
   last: null,            // last adhan: { prayer, time, date, status, reason, at }
   lastFetch: null,       // { date, at, source, ... }
+  volumes: {},           // HA'dan ayarlanan ses: { main: 0..1, fajr: 0..1 } (yoksa ayar)
 });
 
 /**
@@ -74,6 +75,16 @@ export class StateStore {
 
   setLast(last) {
     this.data.last = { ...last, at: new Date().toISOString() };
+    this.save();
+  }
+
+  volume(key) {
+    const v = this.data.volumes?.[key];
+    return typeof v === 'number' ? v : null;
+  }
+
+  setVolume(key, value) {
+    this.data.volumes = { ...this.data.volumes, [key]: value };
     this.save();
   }
 

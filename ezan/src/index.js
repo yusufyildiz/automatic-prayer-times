@@ -158,6 +158,7 @@ class EzanApp {
       version: VERSION,
       onMute: (event, on) => this.setMute(event, on),
       onButton: (name) => this.onButton(name),
+      onVolume: (slug, v) => this.setVolume(slug, v),
     });
     this.mqtt.start().catch((e) => console.error(`❌ MQTT başlatılamadı: ${e.message}`));
 
@@ -167,6 +168,7 @@ class EzanApp {
     // without internet) and reschedule only if the fetch changed the data.
     this.scheduleToday();
     this.publishSwitches();
+    this.publishVolumes();
     this.publishLast();
     const before = JSON.stringify(this.parser.getTodaysPrayerTimes());
     await this.refreshTimes({ reason: 'başlangıç' });
@@ -333,16 +335,25 @@ class EzanApp {
 
   // ---------- Playback ----------
 
+  /** HA'dan (number.ezan_ses) ayarlanan ses varsa o, yoksa uygulama ayarı */
+  get mainVolume() {
+    return this.state.volume('main') ?? this.config.volume;
+  }
+
+  get fajrVolume() {
+    return this.state.volume('fajr') ?? this.config.fajrVolume;
+  }
+
   playbackFor(event) {
     const c = this.config;
     if (event === 'fajr' || event === 'imsak') {
-      return { file: c.fajrAudioFile, volume: c.fajrVolume };
+      return { file: c.fajrAudioFile, volume: this.fajrVolume };
     }
     const own = c.prayerAudioFiles[event] || null;
     if (event === 'dhuhr' && this.now().day() === 5) {
-      return { file: c.friday.audioFile || own || c.audioFile, volume: c.friday.volume ?? c.volume, friday: true };
+      return { file: c.friday.audioFile || own || c.audioFile, volume: c.friday.volume ?? this.mainVolume, friday: true };
     }
-    return { file: own || c.audioFile, volume: c.volume };
+    return { file: own || c.audioFile, volume: this.mainVolume };
   }
 
   async onPrayerTime(prayer, time, date) {
@@ -453,6 +464,18 @@ class EzanApp {
       if (result.ok) console.log('✅ Hoparlör testi başarılı');
       else if (!result.stopped) console.error(`❌ Hoparlör testi başarısız: ${result.error}`);
     }
+  }
+
+  setVolume(slug, v) {
+    const key = slug === 'sabah_ses' ? 'fajr' : 'main';
+    this.state.setVolume(key, v);
+    console.log(`🔊 ${key === 'fajr' ? 'Sabah ses' : 'Ses'} seviyesi: %${Math.round(v * 100)}`);
+    this.publishVolumes();
+  }
+
+  publishVolumes() {
+    this.mqtt.publishNumber('ses', this.mainVolume);
+    this.mqtt.publishNumber('sabah_ses', this.fajrVolume);
   }
 
   setMute(event, on) {
