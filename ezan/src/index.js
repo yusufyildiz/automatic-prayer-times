@@ -25,6 +25,8 @@ const FETCH_RETRY_MS = 30 * 60 * 1000;
 const PLAY_RETRIES = 3;
 const PLAY_RETRY_DELAY_MS = 5000;
 const BEEP_FILE = 'beep.wav';
+/** number.ezan_<slug> → state.volumes anahtarı */
+const VOLUME_KEYS = { ses: 'main', sabah_ses: 'fajr', ogle_ses: 'dhuhr', ikindi_ses: 'asr', aksam_ses: 'maghrib', yatsi_ses: 'isha' };
 
 /**
  * Generate a short beep WAV file (440Hz sine wave, 0.5s, mono, 16-bit)
@@ -344,16 +346,22 @@ class EzanApp {
     return this.state.volume('fajr') ?? this.config.fajrVolume;
   }
 
+  /** Vakit sesi: HA'dan o vakit için ayarlandıysa o, yoksa genel ses (sabah/imsak: sabah sesi) */
+  volumeFor(event) {
+    if (event === 'fajr' || event === 'imsak') return this.fajrVolume;
+    return this.state.volume(event) ?? this.mainVolume;
+  }
+
   playbackFor(event) {
     const c = this.config;
     if (event === 'fajr' || event === 'imsak') {
-      return { file: c.fajrAudioFile, volume: this.fajrVolume };
+      return { file: c.fajrAudioFile, volume: this.volumeFor(event) };
     }
     const own = c.prayerAudioFiles[event] || null;
     if (event === 'dhuhr' && this.now().day() === 5) {
-      return { file: c.friday.audioFile || own || c.audioFile, volume: c.friday.volume ?? this.mainVolume, friday: true };
+      return { file: c.friday.audioFile || own || c.audioFile, volume: c.friday.volume ?? this.volumeFor(event), friday: true };
     }
-    return { file: own || c.audioFile, volume: this.mainVolume };
+    return { file: own || c.audioFile, volume: this.volumeFor(event) };
   }
 
   async onPrayerTime(prayer, time, date) {
@@ -467,15 +475,19 @@ class EzanApp {
   }
 
   setVolume(slug, v) {
-    const key = slug === 'sabah_ses' ? 'fajr' : 'main';
+    const key = VOLUME_KEYS[slug];
+    if (!key) return;
     this.state.setVolume(key, v);
-    console.log(`🔊 ${key === 'fajr' ? 'Sabah ses' : 'Ses'} seviyesi: %${Math.round(v * 100)}`);
+    console.log(`🔊 ${key === 'main' ? 'Genel' : LABELS[key]} ses seviyesi: %${Math.round(v * 100)}`);
     this.publishVolumes();
   }
 
+  /** Etkin değerler yayınlanır: vakit sesi ayarlanmamışsa genel sesi gösterir */
   publishVolumes() {
     this.mqtt.publishNumber('ses', this.mainVolume);
-    this.mqtt.publishNumber('sabah_ses', this.fajrVolume);
+    for (const [slug, key] of Object.entries(VOLUME_KEYS)) {
+      if (key !== 'main') this.mqtt.publishNumber(slug, this.volumeFor(key));
+    }
   }
 
   setMute(event, on) {
