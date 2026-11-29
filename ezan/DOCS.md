@@ -61,6 +61,7 @@ Dosyası girilmeyen uyarı çalınmaz. "Ezan sustur" açıksa uyarılar da çalm
 - **`sensor.ezan_son_calan`:** Son ezan ve durumu. Durum `çalındı`, `atlandı`, `hata` veya `durduruldu` olabilir.
 - **`switch.ezan_sustur`:** Açıkken hiçbir ezan çalmaz.
 - **Vakit bazında susturma:** `switch.ezan_sustur_imsak`, `_sabah`, `_ogle`, `_ikindi`, `_aksam`, `_yatsi`.
+- **Ses seviyesi:** `number.ezan_ses`, `number.ezan_sabah_ses` (%). HA'dan ayarlanınca `volume` / `fajr_volume` ayarının yerine geçer.
 - **Butonlar:** `button.ezan_test` (hoparlör testi), `button.ezan_durdur` (çalan ezanı durdurur).
 
 ## Örnek otomasyon

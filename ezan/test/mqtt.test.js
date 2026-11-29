@@ -12,6 +12,7 @@ test('discovery pins the requested entity IDs', () => {
     'sensor.ezan_imsak', 'sensor.ezan_gunes', 'sensor.ezan_ogle', 'sensor.ezan_ikindi',
     'sensor.ezan_aksam', 'sensor.ezan_yatsi', 'sensor.ezan_sonraki_vakit', 'sensor.ezan_sabah',
     'switch.ezan_sustur', 'switch.ezan_sustur_sabah', 'switch.ezan_sustur_imsak', 'button.ezan_test',
+    'number.ezan_ses', 'number.ezan_sabah_ses',
   ]) {
     assert.ok(ids.includes(id), id);
   }
@@ -35,8 +36,10 @@ test('bridge publishes discovery/availability/state and handles commands', async
     version: 'test',
     onMute: (e, on) => events.push(['mute', e, on]),
     onButton: (b) => events.push(['button', b]),
+    onVolume: (slug, v) => events.push(['volume', slug, v]),
   });
   bridge.publishSwitch('sustur', true); // queued before connect
+  bridge.publishNumber('ses', 0.35);
   await bridge.start();
 
   const seen = new Map();
@@ -53,13 +56,20 @@ test('bridge publishes discovery/availability/state and handles commands', async
   await waitFor(() => seen.has('homeassistant/device/ezan_addon/config'));
   assert.equal(seen.get('ezan/availability'), 'online');
   assert.equal(seen.get('ezan/switch/sustur/state'), 'ON');
+  assert.equal(seen.get('ezan/number/ses/state'), '35');
 
   probe.publish('ezan/switch/sustur_sabah/set', 'ON');
   probe.publish('ezan/switch/sustur/set', 'OFF');
   probe.publish('ezan/button/test/set', 'PRESS');
   probe.publish('ezan/switch/bogus/set', 'ON');
-  await waitFor(() => events.length >= 3);
-  assert.deepEqual(events, [['mute', 'fajr', true], ['mute', null, false], ['button', 'test']]);
+  probe.publish('ezan/number/ses/set', '40');
+  probe.publish('ezan/number/sabah_ses/set', '150');
+  probe.publish('ezan/number/ses/set', 'abc');
+  await waitFor(() => events.length >= 5);
+  assert.deepEqual(events, [
+    ['mute', 'fajr', true], ['mute', null, false], ['button', 'test'],
+    ['volume', 'ses', 0.4], ['volume', 'sabah_ses', 1],
+  ]);
 
   await bridge.stop();
   await waitFor(() => seen.get('ezan/availability') === 'offline');

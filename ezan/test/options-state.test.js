@@ -79,3 +79,14 @@ test('ramadan options: off by default, minutes clamped, missing files reported',
   assert.equal(problems.length, 1);
   assert.match(problems[0], /Ramazan/);
 });
+
+test('runtime volumes persist and default to null', () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'ezan-')), 'state.json');
+  const a = new StateStore(path);
+  assert.equal(a.volume('main'), null);
+  a.setVolume('main', 0.4);
+  a.setVolume('fajr', 0.2);
+  const b = new StateStore(path);
+  assert.equal(b.volume('main'), 0.4);
+  assert.equal(b.volume('fajr'), 0.2);
+});

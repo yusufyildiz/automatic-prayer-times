@@ -104,6 +104,27 @@ export function buildDiscovery(version) {
       avty,
     };
   };
+  // Ses seviyesi (%): uygulama ayarındaki volume / fajr_volume'u çalışırken geçersiz kılar
+  const number = (slug, name, icon) => {
+    cmps[`ezan_${slug}`] = {
+      p: 'number',
+      uniq_id: `ezan_${slug}`,
+      def_ent_id: `number.ezan_${slug}`,
+      name,
+      ic: icon,
+      cmd_t: commandTopic('number', slug),
+      stat_t: stateTopic('number', slug),
+      min: 0,
+      max: 100,
+      step: 5,
+      unit_of_meas: '%',
+      mode: 'slider',
+      avty,
+    };
+  };
+  number('ses', 'Ses seviyesi', 'mdi:volume-high');
+  number('sabah_ses', 'Sabah ses seviyesi', 'mdi:volume-medium');
+
   button('test', 'Hoparlör testi', 'mdi:speaker-play');
   button('durdur', 'Durdur', 'mdi:stop');
 
@@ -126,13 +147,15 @@ export function buildDiscovery(version) {
  * Callbacks:
  *   onMute(event|null, bool) - event null = global "Ezan sustur"
  *   onButton('test'|'durdur')
+ *   onVolume('ses'|'sabah_ses', 0..1)
  *   onHomeAssistantOnline()  - HA restarted; caller republishes states
  */
 export class MqttBridge {
-  constructor({ version, onMute, onButton, ha = defaultHa }) {
+  constructor({ version, onMute, onButton, onVolume, ha = defaultHa }) {
     this.version = version;
     this.onMute = onMute;
     this.onButton = onButton;
+    this.onVolume = onVolume;
     this.ha = ha;
     this.client = null;
     this.connected = false;
@@ -220,12 +243,19 @@ export class MqttBridge {
       return;
     }
 
-    const m = topic.match(new RegExp(`^${BASE}/(switch|button)/([a-z_]+)/set$`));
+    const m = topic.match(new RegExp(`^${BASE}/(switch|button|number)/([a-z_]+)/set$`));
     if (!m) return;
     const [, kind, slug] = m;
 
     if (kind === 'button') {
       if (payload === 'PRESS') this.onButton?.(slug);
+      return;
+    }
+    if (kind === 'number') {
+      const pct = Number(payload);
+      if ((slug === 'ses' || slug === 'sabah_ses') && Number.isFinite(pct)) {
+        this.onVolume?.(slug, Math.min(1, Math.max(0, pct / 100)));
+      }
       return;
     }
 
@@ -256,6 +286,11 @@ export class MqttBridge {
   publishSensor(slug, value, attributes) {
     this.publish(stateTopic('sensor', slug), value === null || value === undefined ? 'None' : String(value));
     if (attributes) this.publish(attrTopic('sensor', slug), attributes);
+  }
+
+  /** volume 0..1 → % */
+  publishNumber(slug, volume) {
+    this.publish(stateTopic('number', slug), String(Math.round(volume * 100)));
   }
 
   publishSwitch(slug, on) {

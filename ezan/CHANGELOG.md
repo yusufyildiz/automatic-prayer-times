@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0
+
+### Eklendi
+- `number.ezan_ses` ve `number.ezan_sabah_ses` (%0–100): ses seviyesi HA'dan (ör. aile tableti) çalışırken
+  değiştirilebilir. Ayarlanınca `volume` / `fajr_volume` seçeneklerinin yerine geçer ve `/data/state.json`'da saklanır.
+
 ## 2.1.0
 
 ### Eklendi
