@@ -51,6 +51,18 @@ configuration:
   fajr_volume:
     name: Fajr adhan volume
     description: Separate volume for imsak and fajr (0.0 – 1.0). Empty = main volume.
+  ogle_audio_file:
+    name: Dhuhr adhan file
+    description: Separate file for dhuhr (e.g. uşşak makam). Empty = adhan file.
+  ikindi_audio_file:
+    name: Asr adhan file
+    description: Separate file for asr (e.g. rast makam). Empty = adhan file.
+  aksam_audio_file:
+    name: Maghrib adhan file
+    description: Separate file for maghrib (e.g. segah makam). Empty = adhan file.
+  yatsi_audio_file:
+    name: Isha adhan file
+    description: Separate file for isha (e.g. hicaz makam). Empty = adhan file.
   friday_audio_file:
     name: Friday dhuhr file
     description: File used for dhuhr on Fridays (optional).
@@ -63,3 +75,21 @@ configuration:
   dua_volume:
     name: Dua volume
     description: Empty = the volume of that adhan.
+  ramadan:
+    name: Ramadan mode
+    description: When on, iftar and sahur alerts are played.
+  iftar_alert_audio_file:
+    name: Iftar alert file
+    description: Played before the maghrib adhan. Empty = no iftar alert.
+  iftar_alert_minutes:
+    name: Iftar alert (minutes before)
+    description: Minutes before maghrib (1–60).
+  sahur_alert_audio_file:
+    name: Sahur alert file
+    description: Played before imsak. Empty = no sahur alert.
+  sahur_alert_minutes:
+    name: Sahur alert (minutes before)
+    description: Minutes before imsak (1–60).
+  ramadan_alert_volume:
+    name: Ramadan alert volume
+    description: Empty = main volume.

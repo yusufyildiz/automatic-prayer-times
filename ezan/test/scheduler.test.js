@@ -64,3 +64,20 @@ test('a day without data clears yesterday\'s jobs', () => {
   assert.equal(s.scheduledJobs.size, 0);
   assert.equal(s.scheduledDate, '2026-11-26');
 });
+
+test('ramadan alerts: sahur relative to imsak, iftar to maghrib, only with files', async () => {
+  const { computeEventTimes, computeRamadanAlerts } = await import('../src/scheduler.js');
+  const events = computeEventTimes({ fajr: '05:10', sunrise: '06:50', dhuhr: '12:00', asr: '14:30', maghrib: '17:05', isha: '18:40' }, 40);
+  const ramadan = { enabled: true, sahurAudioFile: 'sahur.mp3', sahurMinutes: 30, iftarAudioFile: 'iftar.mp3', iftarMinutes: 15 };
+
+  assert.deepEqual(computeRamadanAlerts(events, ramadan).map((a) => [a.key, a.time, a.file]), [
+    ['sahur', '04:40', 'sahur.mp3'],
+    ['iftar', '16:50', 'iftar.mp3'],
+  ]);
+  assert.deepEqual(computeRamadanAlerts(events, { ...ramadan, enabled: false }), []);
+  assert.deepEqual(computeRamadanAlerts(events, { ...ramadan, iftarAudioFile: null }).map((a) => a.key), ['sahur']);
+  assert.deepEqual(computeRamadanAlerts(null, ramadan), []);
+  // never wraps to the previous day
+  const early = computeEventTimes({ fajr: '00:10', sunrise: '02:00', dhuhr: '12:00', asr: '14:30', maghrib: '17:05', isha: '18:40' }, 40);
+  assert.deepEqual(computeRamadanAlerts(early, ramadan).map((a) => a.key), ['iftar']);
+});

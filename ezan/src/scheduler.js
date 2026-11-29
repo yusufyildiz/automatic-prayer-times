@@ -41,6 +41,35 @@ export function computeEventTimes(prayerTimes, fajrOffset = 40) {
   };
 }
 
+/**
+ * Ramadan alert times for one day.
+ *
+ * - iftar: akşam (maghrib) - iftarMinutes
+ * - sahur: imsak - sahurMinutes. Sahur ends at Diyanet's imsak, so the alert
+ *   is relative to imsak, not to the (later) "Sabah" adhan.
+ *
+ * Only alerts that have an audio file are returned. Times that would fall
+ * before midnight of the same day are dropped.
+ *
+ * @param {Object|null} events - Output of computeEventTimes()
+ * @param {Object} ramadan - config.ramadan
+ * @returns {{ key: 'iftar'|'sahur', time: string, file: string, minutes: number, ref: string }[]}
+ */
+export function computeRamadanAlerts(events, ramadan) {
+  if (!events || !ramadan?.enabled) return [];
+  const alerts = [];
+  const add = (key, refKey, file, minutes) => {
+    const ref = events[refKey];
+    if (!file || !ref || !/^\d{2}:\d{2}$/.test(ref)) return;
+    const total = toMinutes(ref) - minutes;
+    if (total < 0) return;
+    alerts.push({ key, time: fromMinutes(total), file, minutes, ref });
+  };
+  add('sahur', 'imsak', ramadan.sahurAudioFile, ramadan.sahurMinutes);
+  add('iftar', 'maghrib', ramadan.iftarAudioFile, ramadan.iftarMinutes);
+  return alerts;
+}
+
 /** Build a timezone-aware dayjs for date (YYYY-MM-DD) + time (HH:MM) */
 export function atTime(dateStr, hhmm, tz) {
   return dayjs.tz(`${dateStr} ${hhmm}`, 'YYYY-MM-DD HH:mm', tz);

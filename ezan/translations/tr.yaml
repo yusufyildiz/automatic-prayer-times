@@ -52,6 +52,18 @@ configuration:
   fajr_volume:
     name: Sabah ezanı ses seviyesi
     description: İmsak ve sabah için ayrı ses seviyesi (0.0 – 1.0). Boşsa genel ses seviyesi.
+  ogle_audio_file:
+    name: Öğle ezanı dosyası
+    description: Öğle için ayrı dosya (ör. uşşak makamı). Boşsa ezan dosyası kullanılır.
+  ikindi_audio_file:
+    name: İkindi ezanı dosyası
+    description: İkindi için ayrı dosya (ör. rast makamı). Boşsa ezan dosyası kullanılır.
+  aksam_audio_file:
+    name: Akşam ezanı dosyası
+    description: Akşam için ayrı dosya (ör. segah makamı). Boşsa ezan dosyası kullanılır.
+  yatsi_audio_file:
+    name: Yatsı ezanı dosyası
+    description: Yatsı için ayrı dosya (ör. hicaz makamı). Boşsa ezan dosyası kullanılır.
   friday_audio_file:
     name: Cuma öğle ezanı dosyası
     description: Cuma günü öğle ezanında kullanılacak dosya (isteğe bağlı).
@@ -64,3 +76,21 @@ configuration:
   dua_volume:
     name: Ezan duası ses seviyesi
     description: Boşsa o ezanın ses seviyesi kullanılır.
+  ramadan:
+    name: Ramazan modu
+    description: Açıkken iftar ve sahur uyarıları çalınır.
+  iftar_alert_audio_file:
+    name: İftar uyarısı dosyası
+    description: Akşam ezanından önce çalınacak dosya. Boşsa iftar uyarısı yok.
+  iftar_alert_minutes:
+    name: İftar uyarısı (dakika önce)
+    description: Akşam ezanından kaç dakika önce (1–60).
+  sahur_alert_audio_file:
+    name: Sahur uyarısı dosyası
+    description: İmsaktan önce çalınacak dosya. Boşsa sahur uyarısı yok.
+  sahur_alert_minutes:
+    name: Sahur uyarısı (dakika önce)
+    description: İmsaktan kaç dakika önce (1–60).
+  ramadan_alert_volume:
+    name: Ramazan uyarısı ses seviyesi
+    description: Boşsa genel ses seviyesi.
